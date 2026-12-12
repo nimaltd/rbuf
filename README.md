@@ -81,10 +81,10 @@ Only the files the library needs are copied into your project, and the zip is le
 
 Run the same command again, and the code is replaced. rbuf has no settings of its own to keep.
 
-By default you get the newest code on `main`. To hold a project on one release, add `--ref` with a tag, a branch or a commit:
+By default you get the newest code on `main`. To hold a project on one version, add `--ref` with a commit:
 
 ```bash
-libnima nimaltd/rbuf --ref v3.0.0
+libnima nimaltd/rbuf --ref d25600b
 ```
 
 ### Or copy the files in by hand
