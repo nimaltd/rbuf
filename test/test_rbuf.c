@@ -1,7 +1,6 @@
 /**
  * @file        test_rbuf.c
  * @brief       Host unit tests for the rbuf library.
- * @version     3.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

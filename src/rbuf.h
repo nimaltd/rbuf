@@ -1,7 +1,6 @@
 /**
  * @file        rbuf.h
  * @brief       Ring buffer for items of any type, safe between interrupts and threads, for STM32.
- * @version     3.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com
@@ -31,6 +30,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+
+#include "rbuf_version.h"
 
 #ifdef __cplusplus
 extern "C"

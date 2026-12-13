@@ -43,13 +43,16 @@ Push from a UART interrupt and pop in the main loop, or pass messages between Fr
 ## 📁 Layout
 
 ```
-src/    rbuf.h, rbuf.c
+src/    rbuf.h, rbuf.c, rbuf_version.h
 test/   host unit tests, run on a PC
 ```
 
 Installed into a project, the code keeps its `src/` folder, with the README,
 changelog and licence files around it. There is no `test/`: the section below
 about the tests refers to this repository, not to an installed copy.
+
+`rbuf_version.h` is for code that needs to know the version:
+`#if RBUF_VERSION >= RBUF_VERSION_OF(3, 0, 0)`, or `RBUF_VERSION_STRING` to print it.
 
 ---
 
@@ -89,7 +92,7 @@ libnima nimaltd/rbuf --ref d25600b
 
 ### Or copy the files in by hand
 
-1. Copy `src/rbuf.h` into your project's `Core/Inc`
+1. Copy `src/rbuf.h` and `src/rbuf_version.h` into your project's `Core/Inc`
 2. Copy `src/rbuf.c` into your project's `Core/Src`
 
 ### Or add the whole repository to a CMake build

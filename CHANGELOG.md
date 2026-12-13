@@ -52,6 +52,9 @@ A rewrite. Code written for version 2 will not compile until it is updated.
 - A NULL pointer is caught by `assert_param()`, as the HAL does.
 - Host unit tests, run on every commit, with interrupts played in the middle
   of a push and a pop, three deep, and stress tests on real threads.
+- `rbuf_version.h`, with `RBUF_VERSION` for `#if` and `RBUF_VERSION_STRING` to print.
+  The version is written once, in `libnima.yml`, and the files carry no
+  `@version` line.
 
 ### Fixed
 

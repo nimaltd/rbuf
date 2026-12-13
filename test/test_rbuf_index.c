@@ -1,7 +1,6 @@
 /**
  * @file        test_rbuf_index.c
  * @brief       Tests of rbuf's index arithmetic, up to the largest buffer it allows.
- * @version     3.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

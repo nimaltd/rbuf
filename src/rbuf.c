@@ -1,7 +1,6 @@
 /**
  * @file        rbuf.c
  * @brief       Ring buffer for items of any type, safe between interrupts and threads, for STM32.
- * @version     3.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

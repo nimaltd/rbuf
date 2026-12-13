@@ -1,9 +1,12 @@
 # Read by libNIMA. See https://github.com/nimaltd/libNIMA
 #
-# There is no version here. libNIMA reads it from the @version tag in
-# rbuf.h, so the source files are the only place it is written.
+# The version is written here only. libNIMA makes src/rbuf_version.h from it on
+# every install. The copy in the repository is for those who use the code without
+# libNIMA, and --lint says when the two differ.
 
 name: rbuf
+version: 3.0.0
+version_header: src/rbuf_version.h
 description: Ring buffer for items of any type, safe between interrupts and threads, for STM32
 repository: https://github.com/nimaltd/rbuf
 license: Apache-2.0
@@ -23,7 +26,7 @@ provides: []
 
 # What the project has to offer before this library works.
 requires:
-  libnima: 1.0.0       # the oldest libNIMA that reads this file
+  libnima: 1.5.0       # the oldest libNIMA that reads this file
   libraries: []       # needs no other library, not even osal
   peripherals: []     # no peripheral of its own
 
@@ -38,8 +41,7 @@ stm32:
 # Every file keeps the path it has here, so src/ lands in the user's project
 # just as it sits.
 
-# The version is read from the first header. There is no configuration
-# header: rbuf has nothing to set.
+# There is no configuration header: rbuf has nothing to set.
 headers:
   - src/rbuf.h
 sources:

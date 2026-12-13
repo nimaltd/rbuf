@@ -1,7 +1,6 @@
 /**
  * @file        test_rbuf_threads.c
  * @brief       Stress tests for the rbuf library, run by real threads at once.
- * @version     3.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

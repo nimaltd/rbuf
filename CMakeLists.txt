@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
+# The version is written once, in libnima.yml, so there is none here.
 project(rbuf
-    VERSION     3.0.0
     LANGUAGES   C
     DESCRIPTION "Ring buffer for items of any type, safe between interrupts and threads, for STM32"
     HOMEPAGE_URL "https://github.com/nimaltd/rbuf")
