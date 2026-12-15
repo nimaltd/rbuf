@@ -102,16 +102,11 @@ If you keep this repository as a submodule rather than installing it:
 ```cmake
 add_subdirectory(rbuf)
 target_link_libraries(${CMAKE_PROJECT_NAME} nimaltd::rbuf)
-
-# rbuf is a static library, so it does not inherit your application's include
-# paths and defines, and rbuf.c needs main.h. A CubeMX project keeps them on
-# the stm32cubemx target.
-target_link_libraries(rbuf PRIVATE stm32cubemx)
 ```
 
-The first `target_link_libraries` has no `PRIVATE` on purpose. CubeMX links your application without one, and CMake refuses to mix the two forms on one target.
+`target_link_libraries` has no `PRIVATE` on purpose. CubeMX links your application without one, and CMake refuses to mix the two forms on one target.
 
-`libnima` avoids all of this: it writes an INTERFACE target instead, whose sources compile as part of your own target and inherit everything it has.
+The target is INTERFACE, the same kind `libnima` writes: the sources compile as part of your own target, so they find `main.h` and the HAL with your include paths and defines.
 
 ---
 
@@ -337,9 +332,9 @@ It configures, builds and runs the suite, then tells you plainly whether it pass
 If you prefer doing it by hand:
 
 ```bash
-cmake -S . -B build -DRBUF_BUILD_TESTS=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake -S test -B test/build
+cmake --build test/build
+ctest --test-dir test/build --output-on-failure
 ```
 
 ---

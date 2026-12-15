@@ -1,33 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
 
-# The version is written once, in libnima.yml, so there is none here.
-project(rbuf
-    LANGUAGES   C
-    DESCRIPTION "Ring buffer for items of any type, safe between interrupts and threads, for STM32"
-    HOMEPAGE_URL "https://github.com/nimaltd/rbuf")
+# For a CMake project that does not use libnima. In your CMakeLists.txt:
+#
+#   add_subdirectory(rbuf)
+#   target_link_libraries(${CMAKE_PROJECT_NAME} nimaltd::rbuf)
+#
+# INTERFACE on purpose, the same kind of target libnima writes: rbuf.c is
+# compiled as part of your own target, so it finds main.h and the HAL with your
+# include paths and defines. The host tests are a project of their own, in test/.
 
-option(RBUF_BUILD_TESTS "Build the host unit tests" OFF)
+add_library(rbuf_lib INTERFACE)
+add_library(nimaltd::rbuf ALIAS rbuf_lib)
 
-# rbuf.c needs one header it does not ship: the platform main.h. Point
-# RBUF_MAIN_DIR at the folder holding it, normally Core/Inc in a CubeMX
-# project. The tests supply a stub instead.
-if(RBUF_BUILD_TESTS AND NOT DEFINED RBUF_MAIN_DIR)
-    set(RBUF_MAIN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/test/stub")
-endif()
-
-add_library(rbuf STATIC src/rbuf.c)
-add_library(nimaltd::rbuf ALIAS rbuf)
-
-target_include_directories(rbuf PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
-
-target_compile_features(rbuf PUBLIC c_std_11)
-
-if(DEFINED RBUF_MAIN_DIR)
-    target_include_directories(rbuf PRIVATE ${RBUF_MAIN_DIR})
-endif()
-
-if(RBUF_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(test)
-endif()
+target_sources(rbuf_lib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/rbuf.c)
+target_include_directories(rbuf_lib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(rbuf_lib INTERFACE c_std_11)

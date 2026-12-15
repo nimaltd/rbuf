@@ -1,3 +1,18 @@
+# The host tests, a CMake project of their own: python test/run_tests.py builds
+# and runs them. The CMakeLists.txt at the top of the repository is the one for
+# your application, and has nothing of the tests.
+cmake_minimum_required(VERSION 3.16)
+project(rbuf_tests LANGUAGES C)
+enable_testing()
+
+# rbuf as the tests build it. The stub main.h stands in for your project's.
+add_library(rbuf STATIC ../src/rbuf.c)
+target_include_directories(rbuf PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+target_include_directories(rbuf PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stub)
+target_compile_features(rbuf PUBLIC c_std_11)
+
 # Unity is vendored in test/unity. It is third party code, so it is built as its
 # own target and is deliberately left out of this project's -Werror.
 add_library(unity STATIC unity/unity.c)
@@ -9,9 +24,9 @@ find_package(Threads REQUIRED)
 
 # One build of a test file against its own rbuf.c, with the stub main.h given.
 function(rbuf_suite name test_file stub)
-    add_library(rbuf_${name} STATIC ${PROJECT_SOURCE_DIR}/src/rbuf.c)
+    add_library(rbuf_${name} STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../src/rbuf.c)
     target_include_directories(rbuf_${name} PUBLIC
-        ${PROJECT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src
         ${CMAKE_CURRENT_SOURCE_DIR}/${stub})
     target_compile_features(rbuf_${name} PUBLIC c_std_11)
 
@@ -47,7 +62,7 @@ rbuf_suite(threads test_rbuf_threads.c stub_threads)
 add_executable(test_rbuf_index test_rbuf_index.c)
 target_link_libraries(test_rbuf_index PRIVATE unity)
 target_include_directories(test_rbuf_index PRIVATE
-    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
     ${CMAKE_CURRENT_SOURCE_DIR}/stub)
 target_compile_features(test_rbuf_index PRIVATE c_std_11)
 

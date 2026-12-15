@@ -39,6 +39,11 @@ A rewrite. Code written for version 2 will not compile until it is updated.
   or a pop there no longer calls the compiler's division routine.
 - Installed with [libNIMA](https://github.com/nimaltd/libNIMA) rather than the
   STM32CubeMX pack.
+- **The `CMakeLists.txt` at the top is for your project only**, an INTERFACE
+  target like the one libnima writes, so `add_subdirectory()` and one
+  `target_link_libraries()` are enough. Delete the
+  `target_link_libraries(rbuf PRIVATE stm32cubemx)` line the README asked for
+  before. The host tests moved to a CMake project of their own, in `test/`.
 
 ### Added
 
