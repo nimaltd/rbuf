@@ -87,7 +87,7 @@ Run the same command again, and the code is replaced. rbuf has no settings of it
 By default you get the newest code on `main`. To hold a project on one version, add `--ref` with a commit:
 
 ```bash
-libnima nimaltd/rbuf --ref d25600b
+libnima nimaltd/rbuf --ref a311434
 ```
 
 ### Or copy the files in by hand
