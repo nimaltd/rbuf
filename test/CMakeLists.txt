@@ -18,7 +18,7 @@ target_compile_features(rbuf PUBLIC c_std_11)
 add_library(unity STATIC unity/unity.c)
 target_include_directories(unity PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/unity)
 
-set(RBUF_WARNINGS -Wall -Wextra -Wpedantic -Werror -Wundef)
+set(RBUF_WARNINGS -Wall -Wextra -Wpedantic -Werror -Wundef -Wformat -Wformat-security)
 
 find_package(Threads REQUIRED)
 
