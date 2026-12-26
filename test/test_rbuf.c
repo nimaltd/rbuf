@@ -231,8 +231,8 @@ void rbuf_test_barrier(void)
  */
 static void isr_look(void)
 {
-    isr_head_after  = ring.head;
-    isr_tail_after  = ring.tail;
+    isr_head_after  = ring.priv.head;
+    isr_tail_after  = ring.priv.tail;
     isr_used_after  = rbuf_used(&ring);
     isr_space_after = rbuf_space(&ring);
 }
@@ -243,7 +243,7 @@ static void isr_look(void)
  */
 static void isr_push(void)
 {
-    isr_head_seen = ring.head;
+    isr_head_seen = ring.priv.head;
     isr_err       = rbuf_push(&ring, &isr_value);
     isr_look();
 }
@@ -256,7 +256,7 @@ static void isr_pop_all(void)
 {
     uint32_t value;
 
-    isr_tail_seen = ring.tail;
+    isr_tail_seen = ring.priv.tail;
 
     while (rbuf_pop(&ring, &value) == RBUF_ERR_NONE)
     {
@@ -273,7 +273,7 @@ static void isr_pop_all(void)
  */
 static void isr_pop_one(void)
 {
-    isr_tail_seen = ring.tail;
+    isr_tail_seen = ring.priv.tail;
     isr_err       = rbuf_pop(&ring, &isr_popped[0]);
     isr_look();
 }
@@ -307,7 +307,7 @@ static void isr_push_deeper(void)
     }
 
     isr_errs[depth]  = rbuf_push(&ring, &value);
-    isr_heads[depth] = ring.head;
+    isr_heads[depth] = ring.priv.head;
 }
 
 /*****************************************************************************************************/
@@ -318,7 +318,7 @@ static void barrier_in_push(void)
 {
     if (barrier_calls <= 4U)
     {
-        seen_index[barrier_calls - 1U] = ring.head;
+        seen_index[barrier_calls - 1U] = ring.priv.head;
         seen_value[barrier_calls - 1U] = mem32[0];
     }
 }
@@ -331,7 +331,7 @@ static void barrier_in_pop(void)
 {
     if (barrier_calls <= 4U)
     {
-        seen_index[barrier_calls - 1U] = ring.tail;
+        seen_index[barrier_calls - 1U] = ring.priv.tail;
         seen_value[barrier_calls - 1U] = pop_out;
     }
 }
@@ -386,10 +386,10 @@ static uint32_t random_next(void)
  */
 static void set_indexes(uint32_t head, uint32_t tail)
 {
-    ring.head          = head;
-    ring.head_reserved = head;
-    ring.tail          = tail;
-    ring.tail_reserved = tail;
+    ring.priv.head          = head;
+    ring.priv.head_reserved = head;
+    ring.priv.tail          = tail;
+    ring.priv.tail_reserved = tail;
 }
 
 /*****************************************************************************************************/
@@ -398,10 +398,10 @@ static void set_indexes(uint32_t head, uint32_t tail)
  */
 static void check_settled(void)
 {
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.pushing);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.popping);
-    TEST_ASSERT_EQUAL_UINT32(ring.head, ring.head_reserved);
-    TEST_ASSERT_EQUAL_UINT32(ring.tail, ring.tail_reserved);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.pushing);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.popping);
+    TEST_ASSERT_EQUAL_UINT32(ring.priv.head, ring.priv.head_reserved);
+    TEST_ASSERT_EQUAL_UINT32(ring.priv.tail, ring.priv.tail_reserved);
 }
 
 /*****************************************************************************************************/
@@ -484,17 +484,17 @@ static void test_init_sets_up_an_empty_buffer(void)
     ring_of_words(5U);
 
     check_level(5U, 0U);
-    TEST_ASSERT_EQUAL_PTR(mem32, ring.buffer);
-    TEST_ASSERT_EQUAL_UINT32(4U, ring.item_size);
+    TEST_ASSERT_EQUAL_PTR(mem32, ring.priv.buffer);
+    TEST_ASSERT_EQUAL_UINT32(4U, ring.priv.item_size);
 }
 
 static void test_init_refuses_a_size_of_zero(void)
 {
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 0U, 8U));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 1U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 }
 
 static void test_init_takes_up_to_0x7fffffff_items(void)
@@ -504,10 +504,10 @@ static void test_init_takes_up_to_0x7fffffff_items(void)
     TEST_ASSERT_EQUAL_UINT32(0x7FFFFFFFU, rbuf_space(&ring));
 
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 1U, 0x80000000U));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 1U, 0xFFFFFFFFU));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 }
 
 static void test_init_refuses_more_bytes_than_32_bits_hold(void)
@@ -515,11 +515,11 @@ static void test_init_refuses_more_bytes_than_32_bits_hold(void)
     /* 3 * 0x55555555 is 0xFFFFFFFF exactly, the most there can be. */
     ASSERT_ERR(RBUF_ERR_NONE, rbuf_init(&ring, mem8, 0x55555555U, 3U));
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 0x55555556U, 3U));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 
     ASSERT_ERR(RBUF_ERR_NONE, rbuf_init(&ring, mem8, 0xFFFFU, 0x10000U));
     ASSERT_ERR(RBUF_ERR_INVALID, rbuf_init(&ring, mem8, 0x10000U, 0x10000U));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 }
 
 static void test_refused_init_refuses_every_call(void)
@@ -564,7 +564,7 @@ static void test_handle_never_set_up_is_refused(void)
     TEST_ASSERT_EQUAL_UINT32(0U, rbuf_space(&ring));
 
     rbuf_flush(&ring);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.count);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.count);
 }
 
 static void test_init_again_empties_it(void)
@@ -574,14 +574,14 @@ static void test_init_again_empties_it(void)
     push_word(2U);
     (void)pop_word();
     push_word(3U);
-    ring.pushing = 5U;
-    ring.popping = 6U;
+    ring.priv.pushing = 5U;
+    ring.priv.popping = 6U;
 
     ring_of_words(4U);
 
     check_level(4U, 0U);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.head);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.head);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.tail);
 }
 
 /*
@@ -660,8 +660,8 @@ static void test_push_to_a_full_buffer_changes_nothing(void)
     ASSERT_ERR(RBUF_ERR_FULL, rbuf_push(&ring, &value));
 
     TEST_ASSERT_EQUAL_MEMORY(before, mem32, sizeof(before));
-    TEST_ASSERT_EQUAL_UINT32(4U, ring.head);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(4U, ring.priv.head);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.tail);
     check_settled();
 }
 
@@ -674,7 +674,7 @@ static void test_pop_from_an_empty_buffer_leaves_the_item_alone(void)
     ASSERT_ERR(RBUF_ERR_EMPTY, rbuf_pop(&ring, &out));
 
     TEST_ASSERT_EQUAL_HEX32(0xDEADBEEFU, out);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.tail);
 
     /* And after the last one went, too. */
     push_word(1U);
@@ -775,15 +775,15 @@ static void test_indexes_go_twice_round_the_slots(void)
     for (uint32_t i = 0U; i < 30U; i++)
     {
         push_word(i);
-        TEST_ASSERT_LESS_THAN_UINT32(6U, ring.head);
+        TEST_ASSERT_LESS_THAN_UINT32(6U, ring.priv.head);
 
-        if (ring.head >= 3U)
+        if (ring.priv.head >= 3U)
         {
             second_lap = true;
         }
 
         TEST_ASSERT_EQUAL_UINT32(i, pop_word());
-        TEST_ASSERT_LESS_THAN_UINT32(6U, ring.tail);
+        TEST_ASSERT_LESS_THAN_UINT32(6U, ring.priv.tail);
         check_level(3U, 0U);
     }
 
@@ -1048,8 +1048,8 @@ static void test_flush_drops_everything(void)
 
     /* tail moved up to head, and head stayed: the pushing side's indexes are
        not the flush's to touch. */
-    TEST_ASSERT_EQUAL_UINT32(3U, ring.head);
-    TEST_ASSERT_EQUAL_UINT32(3U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(3U, ring.priv.head);
+    TEST_ASSERT_EQUAL_UINT32(3U, ring.priv.tail);
     check_level(4U, 0U);
     ASSERT_ERR(RBUF_ERR_EMPTY, rbuf_pop(&ring, &out));
     TEST_ASSERT_EQUAL_HEX32(0xDEADBEEFU, out);
@@ -1118,10 +1118,10 @@ static void test_used_and_space_count_from_their_own_ends(void)
     /* Items 2 to 5 are in. A pop has taken item 2 and is copying it out, and a
        push has taken slots 6 and 7 and is copying in. A pop could take 3 to 5
        now, and a push slots 0 and 1, which were never used. */
-    ring.tail          = 2U;
-    ring.tail_reserved = 3U;
-    ring.head          = 6U;
-    ring.head_reserved = 8U;
+    ring.priv.tail          = 2U;
+    ring.priv.tail_reserved = 3U;
+    ring.priv.head          = 6U;
+    ring.priv.head_reserved = 8U;
 
     TEST_ASSERT_EQUAL_UINT32(3U, rbuf_used(&ring));
     TEST_ASSERT_EQUAL_UINT32(2U, rbuf_space(&ring));
@@ -1145,7 +1145,7 @@ static void test_push_puts_the_item_in_memory_before_head_moves(void)
     TEST_ASSERT_EQUAL_UINT32(1U, barrier_calls);
     TEST_ASSERT_EQUAL_UINT32(0U, seen_index[0]);
     TEST_ASSERT_EQUAL_HEX32(0x11223344U, seen_value[0]);
-    TEST_ASSERT_EQUAL_UINT32(1U, ring.head);
+    TEST_ASSERT_EQUAL_UINT32(1U, ring.priv.head);
 }
 
 static void test_pop_reads_head_before_the_item_and_copies_before_tail_moves(void)
@@ -1164,7 +1164,7 @@ static void test_pop_reads_head_before_the_item_and_copies_before_tail_moves(voi
     TEST_ASSERT_EQUAL_HEX32(0U, seen_value[0]);
     TEST_ASSERT_EQUAL_UINT32(0U, seen_index[1]);
     TEST_ASSERT_EQUAL_HEX32(0x55U, seen_value[1]);
-    TEST_ASSERT_EQUAL_UINT32(1U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(1U, ring.priv.tail);
 }
 
 /*
@@ -1242,7 +1242,7 @@ static void test_push_in_an_interrupt_during_a_push_takes_the_next_slot(void)
        once the first push is done. */
     TEST_ASSERT_EQUAL_UINT32(1U, mem32[0]);
     TEST_ASSERT_EQUAL_UINT32(2U, mem32[1]);
-    TEST_ASSERT_EQUAL_UINT32(2U, ring.head);
+    TEST_ASSERT_EQUAL_UINT32(2U, ring.priv.head);
     check_level(4U, 2U);
     TEST_ASSERT_EQUAL_UINT32(1U, pop_word());
     TEST_ASSERT_EQUAL_UINT32(2U, pop_word());
@@ -1318,7 +1318,7 @@ static void test_pop_in_an_interrupt_during_a_pop_takes_the_next_item(void)
     TEST_ASSERT_EQUAL_UINT32(1U, isr_used_after);
     TEST_ASSERT_EQUAL_UINT32(1U, isr_space_after);
 
-    TEST_ASSERT_EQUAL_UINT32(2U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(2U, ring.priv.tail);
     check_level(4U, 1U);
     TEST_ASSERT_EQUAL_UINT32(3U, pop_word());
 }
@@ -1361,7 +1361,7 @@ static void test_flush_in_an_interrupt_during_a_pop_frees_its_slots_after(void)
     TEST_ASSERT_EQUAL_UINT32(0U, isr_tail_after);
 
     /* The pop gave back every slot once it was done. */
-    TEST_ASSERT_EQUAL_UINT32(3U, ring.tail);
+    TEST_ASSERT_EQUAL_UINT32(3U, ring.priv.tail);
     check_level(4U, 0U);
 }
 

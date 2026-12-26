@@ -81,7 +81,7 @@ rbuf_err_t rbuf_init(rbuf_t *handle, void *buffer, uint32_t item_size, uint32_t 
 
     /* Refused from here until the end. A handle whose init fails is refused by
        every other call, whatever it held before. */
-    handle->count = 0U;
+    handle->priv.count = 0U;
 
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
@@ -102,18 +102,18 @@ rbuf_err_t rbuf_init(rbuf_t *handle, void *buffer, uint32_t item_size, uint32_t 
             break;
         }
 
-        handle->buffer        = (uint8_t *)buffer;
-        handle->item_size     = item_size;
-        handle->head          = 0U;
-        handle->head_reserved = 0U;
-        handle->pushing       = 0U;
-        handle->tail          = 0U;
-        handle->tail_reserved = 0U;
-        handle->popping       = 0U;
+        handle->priv.buffer        = (uint8_t *)buffer;
+        handle->priv.item_size     = item_size;
+        handle->priv.head          = 0U;
+        handle->priv.head_reserved = 0U;
+        handle->priv.pushing       = 0U;
+        handle->priv.tail          = 0U;
+        handle->priv.tail_reserved = 0U;
+        handle->priv.popping       = 0U;
 
         /* Last, so the handle is never seen set up before all of it is. */
-        handle->count         = count;
-        err                   = RBUF_ERR_NONE;
+        handle->priv.count         = count;
+        err                        = RBUF_ERR_NONE;
     }
     while (false);
 
@@ -158,7 +158,7 @@ rbuf_err_t rbuf_push_n(rbuf_t *handle, const void *items, uint32_t n)
     do
     {
         /* Refused by rbuf_init(), or it never ran. */
-        if (handle->count == 0U)
+        if (handle->priv.count == 0U)
         {
             break;
         }
@@ -168,13 +168,14 @@ rbuf_err_t rbuf_push_n(rbuf_t *handle, const void *items, uint32_t n)
            towards more room, so the room seen here is never more than there
            really is. */
         uint32_t primask = rbuf_lock();
-        uint32_t start   = handle->head_reserved;
-        bool     room    = (n <= (handle->count - rbuf_used_of(handle->count, start, handle->tail)));
+        uint32_t start   = handle->priv.head_reserved;
+        bool     room    = (n <= (handle->priv.count -
+                                  rbuf_used_of(handle->priv.count, start, handle->priv.tail)));
 
         if (room)
         {
-            handle->head_reserved = rbuf_advance(handle->count, start, n);
-            handle->pushing++;
+            handle->priv.head_reserved = rbuf_advance(handle->priv.count, start, n);
+            handle->priv.pushing++;
         }
 
         rbuf_unlock(primask);
@@ -196,15 +197,15 @@ rbuf_err_t rbuf_push_n(rbuf_t *handle, const void *items, uint32_t n)
            so it waits for the last push to finish, and that one moves it past
            every slot taken so far, its own and the others'. */
         primask = rbuf_lock();
-        handle->pushing--;
+        handle->priv.pushing--;
 
-        if (handle->pushing == 0U)
+        if (handle->priv.pushing == 0U)
         {
             /* The items have to be in memory before head says they are there,
                or a pop could copy out what was in those slots before. */
             __DMB();
 
-            handle->head = handle->head_reserved;
+            handle->priv.head = handle->priv.head_reserved;
         }
 
         rbuf_unlock(primask);
@@ -253,7 +254,7 @@ rbuf_err_t rbuf_pop_n(rbuf_t *handle, void *items, uint32_t n)
     do
     {
         /* Refused by rbuf_init(), or it never ran. */
-        if (handle->count == 0U)
+        if (handle->priv.count == 0U)
         {
             break;
         }
@@ -262,13 +263,13 @@ rbuf_err_t rbuf_pop_n(rbuf_t *handle, void *items, uint32_t n)
            head may move on as a push finishes, but only ever towards more
            items, so the count seen here is never more than there really is. */
         uint32_t primask = rbuf_lock();
-        uint32_t start   = handle->tail_reserved;
-        bool     enough  = (n <= rbuf_used_of(handle->count, handle->head, start));
+        uint32_t start   = handle->priv.tail_reserved;
+        bool     enough  = (n <= rbuf_used_of(handle->priv.count, handle->priv.head, start));
 
         if (enough)
         {
-            handle->tail_reserved = rbuf_advance(handle->count, start, n);
-            handle->popping++;
+            handle->priv.tail_reserved = rbuf_advance(handle->priv.count, start, n);
+            handle->priv.popping++;
         }
 
         rbuf_unlock(primask);
@@ -290,15 +291,15 @@ rbuf_err_t rbuf_pop_n(rbuf_t *handle, void *items, uint32_t n)
         /* Done. As with head, tail waits for the last pop to finish, and that
            one gives back every slot taken so far. */
         primask = rbuf_lock();
-        handle->popping--;
+        handle->priv.popping--;
 
-        if (handle->popping == 0U)
+        if (handle->priv.popping == 0U)
         {
             /* Copied out before tail gives the slots back, or a push could
                write over an item that is still being read. */
             __DMB();
 
-            handle->tail = handle->tail_reserved;
+            handle->priv.tail = handle->priv.tail_reserved;
         }
 
         rbuf_unlock(primask);
@@ -328,13 +329,13 @@ void rbuf_flush(rbuf_t *handle)
 
     uint32_t primask = rbuf_lock();
 
-    handle->tail_reserved = handle->head;
+    handle->priv.tail_reserved = handle->priv.head;
 
     /* With a pop still copying, its slots are not free yet. The last pop to
        finish gives them back, up to here. */
-    if (handle->popping == 0U)
+    if (handle->priv.popping == 0U)
     {
-        handle->tail = handle->head;
+        handle->priv.tail = handle->priv.head;
     }
 
     rbuf_unlock(primask);
@@ -353,7 +354,7 @@ uint32_t rbuf_used(const rbuf_t *handle)
 
     /* Items still being copied in or out are not counted. */
     uint32_t primask = rbuf_lock();
-    uint32_t used    = rbuf_used_of(handle->count, handle->head, handle->tail_reserved);
+    uint32_t used    = rbuf_used_of(handle->priv.count, handle->priv.head, handle->priv.tail_reserved);
 
     rbuf_unlock(primask);
 
@@ -373,8 +374,8 @@ uint32_t rbuf_space(const rbuf_t *handle)
 
     /* Slots still being copied in or out are not counted. */
     uint32_t primask = rbuf_lock();
-    uint32_t taken   = rbuf_used_of(handle->count, handle->head_reserved, handle->tail);
-    uint32_t space   = handle->count - taken;
+    uint32_t taken   = rbuf_used_of(handle->priv.count, handle->priv.head_reserved, handle->priv.tail);
+    uint32_t space   = handle->priv.count - taken;
 
     rbuf_unlock(primask);
 
@@ -525,8 +526,8 @@ static uint32_t rbuf_advance(uint32_t count, uint32_t index, uint32_t n)
  */
 static void rbuf_copy_in(rbuf_t *handle, uint32_t index, const uint8_t *src, uint32_t n)
 {
-    uint32_t slot  = rbuf_slot(handle->count, index);
-    uint32_t first = handle->count - slot;
+    uint32_t slot  = rbuf_slot(handle->priv.count, index);
+    uint32_t first = handle->priv.count - slot;
 
     /* Up to the end of the memory first, then what is left from its start. */
     if (first > n)
@@ -534,13 +535,13 @@ static void rbuf_copy_in(rbuf_t *handle, uint32_t index, const uint8_t *src, uin
         first = n;
     }
 
-    (void)memcpy(&handle->buffer[(size_t)slot * handle->item_size], src,
-                 (size_t)first * handle->item_size);
+    (void)memcpy(&handle->priv.buffer[(size_t)slot * handle->priv.item_size], src,
+                 (size_t)first * handle->priv.item_size);
 
     if (n > first)
     {
-        (void)memcpy(handle->buffer, &src[(size_t)first * handle->item_size],
-                     (size_t)(n - first) * handle->item_size);
+        (void)memcpy(handle->priv.buffer, &src[(size_t)first * handle->priv.item_size],
+                     (size_t)(n - first) * handle->priv.item_size);
     }
 }
 
@@ -555,8 +556,8 @@ static void rbuf_copy_in(rbuf_t *handle, uint32_t index, const uint8_t *src, uin
  */
 static void rbuf_copy_out(const rbuf_t *handle, uint32_t index, uint8_t *dst, uint32_t n)
 {
-    uint32_t slot  = rbuf_slot(handle->count, index);
-    uint32_t first = handle->count - slot;
+    uint32_t slot  = rbuf_slot(handle->priv.count, index);
+    uint32_t first = handle->priv.count - slot;
 
     /* Up to the end of the memory first, then what is left from its start. */
     if (first > n)
@@ -564,12 +565,12 @@ static void rbuf_copy_out(const rbuf_t *handle, uint32_t index, uint8_t *dst, ui
         first = n;
     }
 
-    (void)memcpy(dst, &handle->buffer[(size_t)slot * handle->item_size],
-                 (size_t)first * handle->item_size);
+    (void)memcpy(dst, &handle->priv.buffer[(size_t)slot * handle->priv.item_size],
+                 (size_t)first * handle->priv.item_size);
 
     if (n > first)
     {
-        (void)memcpy(&dst[(size_t)first * handle->item_size], handle->buffer,
-                     (size_t)(n - first) * handle->item_size);
+        (void)memcpy(&dst[(size_t)first * handle->priv.item_size], handle->priv.buffer,
+                     (size_t)(n - first) * handle->priv.item_size);
     }
 }

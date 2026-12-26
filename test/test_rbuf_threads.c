@@ -401,8 +401,8 @@ static void test_many_pushers_many_poppers(void)
     TEST_ASSERT_EQUAL_UINT32(0U, missing);
     TEST_ASSERT_EQUAL_UINT32(MANY_PUSHERS * MANY_ITEMS, popped_total);
     TEST_ASSERT_TRUE(rbuf_is_empty(&ring));
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.pushing);
-    TEST_ASSERT_EQUAL_UINT32(0U, ring.popping);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.pushing);
+    TEST_ASSERT_EQUAL_UINT32(0U, ring.priv.popping);
 }
 
 /*

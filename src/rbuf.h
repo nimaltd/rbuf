@@ -72,19 +72,29 @@ typedef enum
 
 /*****************************************************************************************************/
 /**
+ * @brief What the library keeps for itself. Not yours to read or to change.
+ */
+typedef struct
+{
+    uint8_t       *buffer;       /**< The memory given to rbuf_init().                 */
+    uint32_t      item_size;     /**< Bytes in one item.                               */
+    uint32_t      count;         /**< Items it holds when full. 0 until init works.    */
+    __IO uint32_t head;          /**< Items a pop may take end here.                   */
+    __IO uint32_t head_reserved; /**< Slots pushes have taken end here, some unfilled. */
+    __IO uint32_t pushing;       /**< Pushes copying in right now.                     */
+    __IO uint32_t tail;          /**< Slots a push may fill end here.                  */
+    __IO uint32_t tail_reserved; /**< Items pops have taken end here, some unread.     */
+    __IO uint32_t popping;       /**< Pops copying out right now.                      */
+
+} rbuf_priv_t;
+
+/*****************************************************************************************************/
+/**
  * @brief Ring buffer handle. Declare one per buffer, and set it up with rbuf_init().
  */
 typedef struct
 {
-    uint8_t       *buffer;        /**< The memory given to rbuf_init().                 */
-    uint32_t      item_size;      /**< Bytes in one item.                               */
-    uint32_t      count;          /**< Items it holds when full. 0 until init works.    */
-    __IO uint32_t head;           /**< Items a pop may take end here.                   */
-    __IO uint32_t head_reserved;  /**< Slots pushes have taken end here, some unfilled. */
-    __IO uint32_t pushing;        /**< Pushes copying in right now.                     */
-    __IO uint32_t tail;           /**< Slots a push may fill end here.                  */
-    __IO uint32_t tail_reserved;  /**< Items pops have taken end here, some unread.     */
-    __IO uint32_t popping;        /**< Pops copying out right now.                      */
+    rbuf_priv_t priv; /**< The library's own. */
 
 } rbuf_t;
 
