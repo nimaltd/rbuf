@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # For a CMake project that does not use libnima. In your CMakeLists.txt:
 #
-#   add_subdirectory(rbuf)
+#   add_subdirectory(ring-buffer)
 #   target_link_libraries(${CMAKE_PROJECT_NAME} nimaltd::rbuf)
 #
 # INTERFACE on purpose, the same kind of target libnima writes: rbuf.c is

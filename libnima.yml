@@ -8,7 +8,7 @@ name: rbuf
 version: 3.0.0
 version_header: src/rbuf_version.h
 description: Ring buffer for items of any type, safe between interrupts and threads, for STM32
-repository: https://github.com/nimaltd/rbuf
+repository: https://github.com/nimaltd/ring-buffer
 license: Apache-2.0
 
 # The projects it is installed into: STM32, made by CubeMX.

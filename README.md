@@ -1,12 +1,12 @@
-# 🔄 rbuf
+# 🔄 ring-buffer
 
-[![CI](https://github.com/nimaltd/rbuf/actions/workflows/ci.yml/badge.svg)](https://github.com/nimaltd/rbuf/actions/workflows/ci.yml)
-[![Stars](https://img.shields.io/github/stars/nimaltd/rbuf?style=social)](https://github.com/nimaltd/rbuf)
+[![CI](https://github.com/nimaltd/ring-buffer/actions/workflows/ci.yml/badge.svg)](https://github.com/nimaltd/ring-buffer/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/nimaltd/ring-buffer?style=social)](https://github.com/nimaltd/ring-buffer)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE.md)
 
 A ring buffer for STM32, written in C. It holds items of any type, from single bytes to structs, in memory you give it.
 
-Push from a UART interrupt and pop in the main loop, or pass messages between FreeRTOS threads, with no mutex, no heap and no RTOS needed. Any number of interrupts and threads may share one buffer, and there is nothing to set for it.
+Push from a UART interrupt and pop in the main loop, or pass messages between FreeRTOS threads, with no mutex, no heap and no RTOS needed. Any number of interrupts and threads may share one buffer, and there is nothing to set for it. The functions begin with `rbuf_`.
 
 ---
 
@@ -65,17 +65,17 @@ Get it once per machine from [its releases page](https://github.com/nimaltd/libN
 Then, from the root of your STM32 project:
 
 ```bash
-libnima nimaltd/rbuf
+libnima nimaltd/ring-buffer
 ```
 
 rbuf needs no other library, so nothing else is installed with it.
 
 ### From a downloaded zip
 
-Downloaded this repository with **Code**, **Download ZIP**? Give libNIMA the zip in place of `nimaltd/rbuf`, with no need to unpack it:
+Downloaded this repository with **Code**, **Download ZIP**? Give libNIMA the zip in place of `nimaltd/ring-buffer`, with no need to unpack it:
 
 ```bash
-libnima D:/Downloads/rbuf-main.zip
+libnima D:/Downloads/ring-buffer-main.zip
 ```
 
 Only the files the library needs are copied into your project, and the zip is left alone. An unpacked folder works the same way. [libNIMA's README](https://github.com/nimaltd/libNIMA#using-it) has every option, and how to install on a machine with no internet at all.
@@ -87,7 +87,7 @@ Run the same command again, and the code is replaced. rbuf has no settings of it
 By default you get the newest code on `main`. To hold a project on one version, add `--ref` with a commit:
 
 ```bash
-libnima nimaltd/rbuf --ref a311434
+libnima nimaltd/ring-buffer --ref a311434
 ```
 
 ### Or copy the files in by hand
@@ -100,7 +100,7 @@ libnima nimaltd/rbuf --ref a311434
 If you keep this repository as a submodule rather than installing it:
 
 ```cmake
-add_subdirectory(rbuf)
+add_subdirectory(ring-buffer)
 target_link_libraries(${CMAKE_PROJECT_NAME} nimaltd::rbuf)
 ```
 
